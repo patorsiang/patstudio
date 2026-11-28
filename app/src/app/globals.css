@@ -47,10 +47,18 @@ body {
  * stacked closer than 40px apart will fight over the overlap, which
  * e2e/tap-targets.spec.ts catches.
  */
-@utility tap-reach {
-  position: relative;
+/*
+ * Plain CSS in the components layer, not `@utility` with nested `&::after`:
+ * SonarCloud's CSS parser can't read the nesting (#90), and in this layer any
+ * utility - e.g. `absolute` on the namecard pill - always beats the `relative`
+ * below, instead of depending on how Tailwind sorts utilities.
+ */
+@layer components {
+  .tap-reach {
+    position: relative;
+  }
 
-  &::after {
+  .tap-reach::after {
     content: "";
     position: absolute;
     inset-inline: 0;
@@ -61,7 +69,7 @@ body {
 
   /* Nothing is tappable on paper, and the band would inflate the line box. */
   @media print {
-    &::after {
+    .tap-reach::after {
       content: none;
     }
   }

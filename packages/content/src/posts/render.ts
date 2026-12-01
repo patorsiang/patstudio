@@ -88,10 +88,10 @@ export function candidateWidths(sourceWidth: number | undefined): number[] {
  */
 function escapeHtml(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 /**
@@ -186,30 +186,35 @@ function markThai(html: string): string {
   // One entry per open element: does it carry lang="th"?
   const open: boolean[] = [];
 
-  return html
-    .split(/(<[^>]*>)/)
-    .map((chunk) => {
-      if (chunk.startsWith("<")) {
-        const tag = /^<(\/?)([a-z][a-z0-9]*)/i.exec(chunk);
+  return (
+    html
+      // [^<>] not [^>]: with an unclosed "<", every later "<" rescanned to the
+      // end (quadratic). marked escapes "<" in text and attributes, so a real
+      // tag never contains one.
+      .split(/(<[^<>]*>)/)
+      .map((chunk) => {
+        if (chunk.startsWith("<")) {
+          const tag = /^<(\/?)([a-z][a-z0-9]*)/i.exec(chunk);
 
-        if (!tag) return chunk;
+          if (!tag) return chunk;
 
-        if (tag[1]) {
-          open.pop();
-        } else if (!VOID_TAGS.has(tag[2].toLowerCase()) && !chunk.endsWith("/>")) {
-          open.push(/\slang="th"/.test(chunk));
+          if (tag[1]) {
+            open.pop();
+          } else if (!VOID_TAGS.has(tag[2].toLowerCase()) && !chunk.endsWith("/>")) {
+            open.push(/\slang="th"/.test(chunk));
+          }
+
+          return chunk;
         }
 
-        return chunk;
-      }
+        if (open.some(Boolean)) return chunk;
 
-      if (open.some(Boolean)) return chunk;
-
-      return splitThai(chunk)
-        .map((part) => (part.thai ? `<span lang="th">${part.text}</span>` : part.text))
-        .join("");
-    })
-    .join("");
+        return splitThai(chunk)
+          .map((part) => (part.thai ? `<span lang="th">${part.text}</span>` : part.text))
+          .join("");
+      })
+      .join("")
+  );
 }
 
 /**

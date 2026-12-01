@@ -31,6 +31,7 @@ export function OgImageFrame({ children }: { readonly children: ReactNode }) {
       }}
     >
       <svg
+        aria-hidden="true"
         viewBox={MARK_VIEW_BOX}
         width={96}
         height={96}

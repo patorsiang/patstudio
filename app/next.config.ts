@@ -78,8 +78,8 @@ const nextConfig: NextConfig = {
     // with no CDN contract - there is nothing to gain from re-fetching them.
     minimumCacheTTL: 2_592_000,
   },
-  async headers() {
-    return [
+  headers() {
+    return Promise.resolve([
       {
         source: "/:path*",
         headers: [
@@ -105,7 +105,7 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-    ];
+    ]);
   },
 };
 

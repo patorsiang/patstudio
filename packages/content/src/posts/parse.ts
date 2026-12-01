@@ -52,7 +52,9 @@ export function parsePost(slug: string, raw: string): Post {
   const body = raw
     .slice(match[0].length)
     // The H1 duplicates the front-matter title, which the page renders itself.
-    .replace(/^\s*#\s+.*(\r?\n)+/, "")
+    // [ \t] not \s after "#": \s also matched newlines, which made the regex
+    // backtrack and let a bare "#" line swallow the paragraph after it.
+    .replace(/^\s*#[ \t]+[^\r\n]*(?:\r?\n)+/, "")
     .trim();
 
   const parsed = postSchema.safeParse({

@@ -37,6 +37,17 @@ describe("parsePost", () => {
     expect(post.body).toContain("The tech scene in Bangkok is heating up.");
   });
 
+  // The old pattern let "\s+" after "#" cross newlines, so a bare "#" line
+  // took the next paragraph with it as if it were the title.
+  test("does not treat a bare # line as the H1 and drop the paragraph after it", () => {
+    const post = parsePost(
+      "bkkjs-summer-2026",
+      valid.replace(/# Insights.*\n/, "#\n\nFirst paragraph.\n"),
+    );
+
+    expect(post.body).toContain("First paragraph.");
+  });
+
   // A missing field must fail loudly at build. Defaulting it silently is how a
   // post ships with an empty summary and nobody notices.
   test("rejects a post with no date rather than defaulting it", () => {

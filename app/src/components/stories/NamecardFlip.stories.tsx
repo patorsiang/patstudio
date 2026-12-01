@@ -17,7 +17,7 @@ export const Front: Story = {};
 
 /** The back: the contact channels and Save Contact. Turned over by the play step, as a visitor would. */
 export const Back: Story = {
-  play: async ({ canvasElement }) => {
+  play: ({ canvasElement }) => {
     canvasElement.querySelector<HTMLButtonElement>('button[aria-label^="Turn card over"]')?.click();
   },
 };

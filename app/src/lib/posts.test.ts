@@ -24,7 +24,9 @@ describe("getPost", () => {
     await expect(getPost(POST_FALLBACK[0].slug)).rejects.toThrow("network down");
   });
 
-  test("only reports an unlisted post as missing during a partial outage", async () => {
+  // An unlisted slug may be a post published since the listing was cached, so
+  // it is missing only once the raw host 404s too (#88); a raw outage throws.
+  test("reports a post as missing only when it is unlisted and the raw host 404s", async () => {
     const goodSlug = POST_FALLBACK[0].slug;
     const goodPost = `---
 title: A working post
@@ -46,6 +48,7 @@ An **available** post.`;
         );
       }
       if (url.pathname.endsWith(`/posts/${goodSlug}.md`)) return new Response(goodPost);
+      if (url.pathname.endsWith("/posts/missing.md")) return new Response(null, { status: 404 });
       return new Response(null, { status: 503 });
     });
 
@@ -56,6 +59,9 @@ An **available** post.`;
     await expect(getPost("missing")).resolves.toBeNull();
     await expect(getPost("unavailable")).rejects.toThrow(
       "fetching posts/unavailable.md failed: 503",
+    );
+    await expect(getPost("unlisted-during-outage")).rejects.toThrow(
+      "fetching posts/unlisted-during-outage.md failed: 503",
     );
   });
 });

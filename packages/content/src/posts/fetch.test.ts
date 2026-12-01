@@ -1,7 +1,14 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
-import { githubApiHeaders, orderPosts, selectImageUrls, settleFetchedPosts } from "./fetch";
-import { RAW_CONTENT_BASE } from "./source";
+import {
+  fetchPost,
+  githubApiHeaders,
+  LISTING_REVALIDATE_SECONDS,
+  orderPosts,
+  selectImageUrls,
+  settleFetchedPosts,
+} from "./fetch";
+import { CONTENTS_API_URL, RAW_CONTENT_BASE } from "./source";
 import type { Post } from "../types/post";
 
 const post = (slug: string, date: string): Post => ({
@@ -110,6 +117,86 @@ describe("settleFetchedPosts", () => {
 // down a required check on an unrelated PR. Authenticating raises it to
 // 5000/hour. Header construction is the isolable piece; `listPostPaths` calls
 // the real fetch global, same reasoning as `settleFetchedPosts` above.
+// Without the cache hint every post page, its metadata and its OG image each
+// re-listed the repo: ~30 anonymous calls per build against a 60/hour limit,
+// so a second local build in the hour failed (#88).
+describe("fetchPost", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  const postMarkdown = `---
+title: "New post"
+date: 2026-12-01
+summary: "Published after the listing was cached."
+tags: [events]
+maturity: published
+lang: [en]
+---
+
+Body.
+`;
+
+  type Init = RequestInit & { next?: { revalidate?: number } };
+
+  // Stubs fetch: the listing returns `listed`, the raw host answers `raw`.
+  function stub(listed: string[], raw: Response) {
+    const calls: [string, Init][] = [];
+    globalThis.fetch = (async (url: string, init: Init = {}) => {
+      calls.push([url, init]);
+      if (url === CONTENTS_API_URL) {
+        return Response.json(listed.map((path) => ({ name: path, type: "file", path })));
+      }
+      return raw.clone();
+    }) as unknown as typeof fetch;
+    return calls;
+  }
+
+  test("asks Next.js to cache the posts listing for an hour", async () => {
+    const calls = stub([], new Response("", { status: 404 }));
+
+    expect(await fetchPost("no-such-post", new Map())).toBeNull();
+    const listing = calls.filter(([url]) => url === CONTENTS_API_URL);
+    expect(listing).toHaveLength(1);
+    expect(listing[0][1].next?.revalidate).toBe(LISTING_REVALIDATE_SECONDS);
+    expect(LISTING_REVALIDATE_SECONDS).toBe(3600);
+  });
+
+  // The cached listing can predate a just-published post; trusting it alone
+  // would 404 a fresh link for up to an hour.
+  test("renders a post the cached listing doesn't name yet", async () => {
+    const calls = stub([], new Response(postMarkdown));
+
+    expect((await fetchPost("new-post", new Map()))?.title).toBe("New post");
+    expect(calls.map(([url]) => url)).toEqual([
+      CONTENTS_API_URL,
+      `${RAW_CONTENT_BASE}posts/new-post.md`,
+    ]);
+  });
+
+  test("returns null only when the raw host says 404", async () => {
+    stub([], new Response("", { status: 404 }));
+    expect(await fetchPost("gone", new Map())).toBeNull();
+  });
+
+  // A null during revalidation would replace a good cached page with a 404.
+  test("throws on any other raw failure", async () => {
+    stub([], new Response("", { status: 500 }));
+    await expect(fetchPost("new-post", new Map())).rejects.toThrow("failed: 500");
+  });
+
+  // The slug comes from the URL; the listing used to be the only guard
+  // against it naming some other file in the repo.
+  test("rejects a slug that isn't a plain slug without fetching it", async () => {
+    const calls = stub([], new Response(postMarkdown));
+
+    expect(await fetchPost("../README", new Map())).toBeNull();
+    expect(await fetchPost("Upper-Case", new Map())).toBeNull();
+    expect(calls.every(([url]) => url === CONTENTS_API_URL)).toBe(true);
+  });
+});
+
 describe("githubApiHeaders", () => {
   test("authenticates when a token is available", () => {
     expect(githubApiHeaders("ghs_example")).toEqual({

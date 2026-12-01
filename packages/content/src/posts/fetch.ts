@@ -61,13 +61,27 @@ export function githubApiHeaders(token: string | undefined): Record<string, stri
   return headers;
 }
 
+/**
+ * How long Next.js keeps a good listing, matching the post routes' own
+ * `revalidate`. Every post page, its metadata and its OG image call
+ * `listPostPaths`, so uncached a single build spent ~30 of the 60 anonymous
+ * calls an hour and a second build ran out mid-way (#88). Next's data cache
+ * shares the response across build workers and later builds, and stores only
+ * 200s, so a 403 is never cached. Outside Next (bun scripts, tests) the
+ * `next` option is ignored.
+ */
+export const LISTING_REVALIDATE_SECONDS = 3600;
+
 async function listPostPaths(): Promise<string[]> {
-  const response = await fetch(
-    CONTENTS_API_URL,
+  // A variable, not an inline literal: `next` is Next's extension to
+  // RequestInit, which this package's DOM/bun types don't declare.
+  const init: RequestInit & { next: { revalidate: number } } = {
     // GH_TOKEN is the gh CLI's variable; accepted so a local run that already
     // has one authenticates without extra setup.
-    { headers: githubApiHeaders(process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN) },
-  );
+    headers: githubApiHeaders(process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN),
+    next: { revalidate: LISTING_REVALIDATE_SECONDS },
+  };
+  const response = await fetch(CONTENTS_API_URL, init);
 
   if (!response.ok) {
     throw new Error(`listing posts failed: ${response.status}`);
@@ -178,14 +192,31 @@ export async function fetchPosts(
   return posts.map((post) => renderFetchedPost(post, imageSizes));
 }
 
-/** A listed post must load successfully or throw. Only an unlisted slug is missing. */
+/** Every slug in the live listing and POST_FALLBACK matches this. */
+const POST_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * A listed post must load successfully or throw. An unlisted slug is missing
+ * only if the raw host also 404s for it.
+ */
 export async function fetchPost(
   slug: string,
   imageSizes: ReadonlyMap<string, readonly [number, number]>,
 ): Promise<Post | null> {
   const path = `posts/${slug}.md`;
-  const paths = await listPostPaths();
-  if (!paths.includes(path)) return null;
+  if ((await listPostPaths()).includes(path)) {
+    return renderFetchedPost(await fetchRawPost(path), imageSizes);
+  }
 
-  return renderFetchedPost(await fetchRawPost(path), imageSizes);
+  // Not in the cached listing: possibly published since it was cached. The
+  // listing can't be re-fetched uncached here (Next throws
+  // DYNAMIC_SERVER_USAGE inside an ISR render), so ask the raw host, which
+  // isn't rate-limited. The slug comes from the URL, so it is allowlisted
+  // before it becomes a repo path. Only a 404 means "no such post"; any other
+  // failure throws so a revalidation keeps the last good page (see getPost).
+  if (!POST_SLUG.test(slug)) return null;
+  const response = await fetch(rawUrl(path));
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`fetching ${path} failed: ${response.status}`);
+  return renderFetchedPost(parsePost(slug, await response.text()), imageSizes);
 }

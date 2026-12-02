@@ -37,6 +37,28 @@ describe("parsePost", () => {
     expect(post.body).toContain("The tech scene in Bangkok is heating up.");
   });
 
+  // The old pattern let "\s+" after "#" cross newlines, so a bare "#" line
+  // took the next paragraph with it as if it were the title.
+  // SonarCloud S8786: "[ \t]+[^\r\n]*" took ~540ms on this input; linear now.
+  // The bound is loose on purpose so a slow CI runner can't flake it.
+  test("strips the H1 in linear time on a long run of spaces with no newline", () => {
+    const body = "#" + " ".repeat(30_000) + "x";
+    const start = performance.now();
+    // Ends the post: the slow case needs no newline anywhere after the spaces.
+    parsePost("bkkjs-summer-2026", valid.slice(0, valid.indexOf("# Insights")) + body);
+
+    expect(performance.now() - start).toBeLessThan(100);
+  });
+
+  test("does not treat a bare # line as the H1 and drop the paragraph after it", () => {
+    const post = parsePost(
+      "bkkjs-summer-2026",
+      valid.replace(/# Insights.*\n/, "#\n\nFirst paragraph.\n"),
+    );
+
+    expect(post.body).toContain("First paragraph.");
+  });
+
   // A missing field must fail loudly at build. Defaulting it silently is how a
   // post ships with an empty summary and nobody notices.
   test("rejects a post with no date rather than defaulting it", () => {

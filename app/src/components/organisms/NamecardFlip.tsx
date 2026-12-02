@@ -16,7 +16,6 @@ import {
   PlusIcon,
   WhatsAppIcon,
 } from "@/components/atoms/NamecardIcons";
-import { classNames } from "@/lib/classnames";
 import { siteUrl } from "@/lib/seo";
 
 const cardUrl = new URL("/card", siteUrl).href;

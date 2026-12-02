@@ -152,6 +152,23 @@ test.describe("on a phone", () => {
   });
 });
 
+// #89: the Menu button needs JavaScript. Without it the links show outright
+// and the button, which could never open anything, is gone.
+test("without JavaScript a phone shows every link and no Menu button", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 667 },
+    javaScriptEnabled: false,
+  });
+  const page = await context.newPage();
+  await page.goto("/about");
+
+  await expect(menuButton(page)).toBeHidden();
+  for (const label of primaryLabels) {
+    await expect(nav(page).getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  await context.close();
+});
+
 test.describe("on a wide screen", () => {
   test.beforeEach(({ page }) => {
     test.skip(isPhone(page), "the nav is the same row of links from the sm breakpoint up");

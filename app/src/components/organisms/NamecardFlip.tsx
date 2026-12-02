@@ -16,7 +16,6 @@ import {
   PlusIcon,
   WhatsAppIcon,
 } from "@/components/atoms/NamecardIcons";
-import { classNames } from "@/lib/classnames";
 import { siteUrl } from "@/lib/seo";
 
 const cardUrl = new URL("/card", siteUrl).href;
@@ -40,7 +39,7 @@ const vcardHref = "/card/vcard";
 // Contact's "C+" treatment is bespoke to this one control - neither reuses a
 // shared row component, so both are styled inline here.
 const iconLinkClassName =
-  "flex h-[52px] w-[52px] items-center justify-center rounded-full text-(--color-text-muted) transition-colors hover:bg-(--color-surface-muted) hover:text-(--color-accent) focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-(--color-focus)";
+  "pointer-events-auto flex h-[52px] w-[52px] items-center justify-center rounded-full text-(--color-text-muted) transition-colors hover:bg-(--color-surface-muted) hover:text-(--color-accent) focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-(--color-focus)";
 
 // tap-reach rather than a real 40px box: the badge is deliberately small
 // (28px) so it reads as a corner label, not a button - see
@@ -48,13 +47,6 @@ const iconLinkClassName =
 // gives it a real 40px hit area without changing how it looks.
 const cueClassName =
   "tap-reach absolute top-[15px] right-[15px] z-10 flex h-7 items-center gap-1.5 rounded-md border border-(--color-border-strong) bg-background px-2.5 font-mono text-[9.5px] font-medium tracking-[0.03em] text-(--color-text-subtle) transition-colors hover:border-(--color-accent) hover:text-(--color-accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus)";
-
-// Lets a click on a real link (the icon row, Save Contact) do only that,
-// rather than also bubbling up to the back face's onClick and flipping the
-// card out from under whatever the person was actually reaching for.
-function stopFlip(event: React.MouseEvent) {
-  event.stopPropagation();
-}
 
 // Line/WhatsApp are optional on the profile; GitHub/LinkedIn always render.
 // Computed once at module scope, not per-render, since profile is static
@@ -100,26 +92,24 @@ const contactChannels = [
  *
  * Both faces flip on a tap anywhere, not just their corner cue - the cue is
  * the discoverability affordance (see docs/design/namecard.md section 7), not
- * the only way to reach it. On the back, every real link stops the click from
- * bubbling to the face's flip handler, so tapping LINE/WhatsApp/GitHub/
- * LinkedIn/Save Contact still does only that, never also turns the card.
+ * the only way to reach it. Each face is built the same way: a real <button>
+ * stretched over the face is the flip control, and the content is its sibling
+ * with pointer-events off, so only the links take their own taps.
  */
 export function NamecardFlip() {
   const [flipped, setFlipped] = useState(false);
 
   const frontRef = useRef<HTMLButtonElement>(null);
-  const backCueRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
   const isFirstRender = useRef(true);
 
   /**
    * Blurs whatever currently has focus before flipping, so the element
    * aria-hidden is about to be set on is never the one still holding focus.
    *
-   * Reads document.activeElement rather than event.currentTarget: this fires
-   * from three different sources now (the front button, the back cue button,
-   * and a click anywhere else on the back face bubbling up to it), and only
-   * one of those three is ever the actually-focused element at click time.
-   * activeElement is correct regardless of which of the three triggered it.
+   * Reads document.activeElement rather than event.currentTarget: a pointer
+   * tap on either face's flip button does not focus it in every browser, so
+   * the element holding focus is not always the one that was clicked.
    */
   function toggle() {
     if (document.activeElement instanceof HTMLElement) {
@@ -151,7 +141,7 @@ export function NamecardFlip() {
       return;
     }
 
-    const target = flipped ? backCueRef : frontRef;
+    const target = flipped ? backRef : frontRef;
     const frame = requestAnimationFrame(() => target.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [flipped]);
@@ -174,7 +164,7 @@ export function NamecardFlip() {
               whole face, and the content is its SIBLING, layered above with
               pointer-events off: a tap on text or empty card falls through to
               the button, while the two links switch pointer-events back on and
-              take their own taps. That also means neither link needs stopFlip. */}
+              take their own taps. The back face is built the same way. */}
             <div
               aria-hidden={flipped}
               inert={flipped ? true : undefined}
@@ -251,101 +241,89 @@ export function NamecardFlip() {
             </div>
 
             {/* BACK - contact. Adapted from the printed card's back face (same
-              portrait/email/rule/icon-row composition). The whole face flips
-              on click, same as the front; every real link below stops that
-              click from bubbling here first, via stopFlip.
-
-              This div's onClick has no keyboard listener of its own (flagged
-              by static analysis, e.g. SonarCloud S1082/S6848) - that is a
-              deliberate, accepted finding, not an oversight. Keyboard access
-              already exists via the real <button ref={backCueRef}> just
-              below: its native Enter/Space activation synthesizes a click
-              that bubbles up to this handler. Adding a matching onKeyDown
-              here would double-fire (keydown *and* the button's synthesized
-              click would each call toggle()), and it would also fire while
-              any of the focusable link/anchors below are focused, flipping
-              the card underneath a link a keyboard user only meant to
-              activate. There is no fix that adds real keyboard coverage
-              without introducing one of those two bugs. */}
+              portrait/email/rule/icon-row composition). Built like the front:
+              a full-face <button> is the flip control and the content is its
+              sibling with pointer-events off, so a tap on empty card turns it
+              and the icon links and Save Contact take their own taps. */}
             <div
-              onClick={toggle}
               aria-hidden={!flipped}
               inert={!flipped ? true : undefined}
-              className={classNames(
-                "namecard-face namecard-face--back absolute inset-0 flex cursor-pointer flex-col items-center rounded-[10px] border border-(--color-border) bg-(--color-surface) px-5 pt-[22px] pb-[34px] shadow-[0_18px_40px_rgba(0,0,0,0.45)]",
-              )}
+              className="namecard-face namecard-face--back absolute inset-0 rounded-[10px] border border-(--color-border) bg-(--color-surface) shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
             >
-              {/* No onClick of its own - a click here bubbles to the face's
-                onClick above, same as a click on any other non-link part of
-                this face. Kept as a real <button> purely so it stays
-                independently keyboard-operable (Enter/Space still dispatch a
-                bubbling click) and remains the visible flip-back cue. */}
-              <button type="button" ref={backCueRef} className={cueClassName}>
-                <FlipIcon />
-                front
-              </button>
-
-              <div className="flex-1" />
-
-              <Image
-                src="/avataaars.svg"
-                alt={`Illustrated portrait of ${profile.name.en}`}
-                width={112}
-                height={112}
-                unoptimized
-                className="h-28 w-28 shrink-0 rounded-full border-2 border-(--color-accent) bg-(--color-surface-muted)"
+              <button
+                type="button"
+                onClick={toggle}
+                aria-label="Turn card back to the front"
+                ref={backRef}
+                className="absolute inset-0 cursor-pointer rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-(--color-focus)"
               />
 
-              <p className="mt-3.5 font-mono text-[10.5px] text-(--color-text-muted)">
-                {profile.contact.email.label.en}
-              </p>
-              <p className="mt-1 font-mono text-[9px] lowercase text-(--color-text-subtle)">
-                {profile.location.en}
-              </p>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center px-5 pt-[22px] pb-[34px]">
+                <span className={cueClassName} aria-hidden="true">
+                  <FlipIcon />
+                  front
+                </span>
 
-              <div className="mt-3.5 h-px w-11 bg-(--color-border)" />
+                <div className="flex-1" />
 
-              {/* title gives sighted mouse users a native hover tooltip
-                without changing what screen readers announce - aria-label
-                still wins as the accessible name, title is purely the
-                on-hover label. GitHub/LinkedIn's title is the real handle
-                (profile.contact.*.label.en), not just a repeat of the
-                icon's channel name. */}
-              <div className="mt-3.5 grid w-full grid-cols-4 place-items-center">
-                {contactChannels.map(({ href, ariaLabel, title, Icon }) => (
-                  <a
-                    key={ariaLabel}
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={ariaLabel}
-                    title={title}
-                    onClick={stopFlip}
-                    tabIndex={flipped ? undefined : -1}
-                    className={iconLinkClassName}
-                  >
-                    <Icon size={22} />
-                  </a>
-                ))}
+                <Image
+                  src="/avataaars.svg"
+                  alt={`Illustrated portrait of ${profile.name.en}`}
+                  width={112}
+                  height={112}
+                  unoptimized
+                  className="h-28 w-28 shrink-0 rounded-full border-2 border-(--color-accent) bg-(--color-surface-muted)"
+                />
+
+                <p className="mt-3.5 font-mono text-[10.5px] text-(--color-text-muted)">
+                  {profile.contact.email.label.en}
+                </p>
+                <p className="mt-1 font-mono text-[9px] lowercase text-(--color-text-subtle)">
+                  {profile.location.en}
+                </p>
+
+                <div className="mt-3.5 h-px w-11 bg-(--color-border)" />
+
+                {/* title gives sighted mouse users a native hover tooltip
+                  without changing what screen readers announce - aria-label
+                  still wins as the accessible name, title is purely the
+                  on-hover label. GitHub/LinkedIn's title is the real handle
+                  (profile.contact.*.label.en), not just a repeat of the
+                  icon's channel name. */}
+                <div className="mt-3.5 grid w-full grid-cols-4 place-items-center">
+                  {contactChannels.map(({ href, ariaLabel, title, Icon }) => (
+                    <a
+                      key={ariaLabel}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={ariaLabel}
+                      title={title}
+                      tabIndex={flipped ? undefined : -1}
+                      className={iconLinkClassName}
+                    >
+                      <Icon size={22} />
+                    </a>
+                  ))}
+                </div>
+
+                <div className="flex-1" />
+
+                {/* "C+": a resting accent wash, not a solid fill. Hover/press/
+                  focus are desktop states, and this route is opened mostly by
+                  scanning the QR on a phone - a fully transparent rest would
+                  leave the card's one real action looking like a line of text
+                  on every visit that matters. See namecard.md section 6. */}
+                <a
+                  href={vcardHref}
+                  download="napatchol-thaipanich.vcf"
+                  tabIndex={flipped ? undefined : -1}
+                  className="pointer-events-auto flex h-11 w-full items-center justify-center gap-1.5 rounded-md bg-(--color-accent-soft) font-mono text-[11.5px] font-semibold tracking-[0.045em] text-(--color-accent) transition-[background-color,transform] hover:bg-(--color-surface-muted) active:scale-[0.985] active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus)"
+                >
+                  <PlusIcon />
+                  save contact
+                </a>
               </div>
-
-              <div className="flex-1" />
-
-              {/* "C+": a resting accent wash, not a solid fill. Hover/press/
-                focus are desktop states, and this route is opened mostly by
-                scanning the QR on a phone - a fully transparent rest would
-                leave the card's one real action looking like a line of text
-                on every visit that matters. See namecard.md section 6. */}
-              <a
-                href={vcardHref}
-                download="napatchol-thaipanich.vcf"
-                onClick={stopFlip}
-                tabIndex={flipped ? undefined : -1}
-                className="flex h-11 w-full items-center justify-center gap-1.5 rounded-md bg-(--color-accent-soft) font-mono text-[11.5px] font-semibold tracking-[0.045em] text-(--color-accent) transition-[background-color,transform] hover:bg-(--color-surface-muted) active:scale-[0.985] active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus)"
-              >
-                <PlusIcon />
-                save contact
-              </a>
             </div>
           </div>
         </div>

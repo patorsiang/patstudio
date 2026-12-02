@@ -126,19 +126,19 @@ Four layers, deliberately overlapping, because each one fails somewhere.
 Timing and constraints are in `motion-guidelines.md`.
 
 **Both faces flip on a tap anywhere**, not only their corner cue — the cue is the discoverability
-affordance from the table above, not the sole control. On the back, every real link
-(LINE/WhatsApp/GitHub/LinkedIn, Save Contact) stops its click from bubbling to the face's flip
-handler first, so tapping one of them does only that: it never also turns the card. The corner cue
-remains a real, independently-focusable `<button>` so keyboard users always have an explicit,
-labelled way to flip regardless of where else a click would land.
+affordance from the table above, not the sole control.
 
-The front face cannot copy that pattern: a `div` with an `onClick` is what static analysis flags
-(S1082 / S6848), and it was a `<button>` wrapping the QR and URL links before, which is invalid
-HTML (axe `nested-interactive`). So there the flip control is a real `<button>` stretched over the
+Both faces are built the same way. A `div` with an `onClick` is what static analysis flags
+(S1082 / S6848, and it has no keyboard story), and a `<button>` wrapping the links is invalid HTML
+(axe `nested-interactive`). So on each face the flip control is a real `<button>` stretched over the
 whole face, and the content is its **sibling**, layered above with `pointer-events: none`. A tap on
-text or empty card falls through to the button; the QR and URL links switch `pointer-events` back
-on and take their own taps, so neither needs `stopFlip`. The `contacts` pill is a visual-only cue
-over it. The URL link is also `min-h-6`: `.tap-reach` widens the hit area with a pseudo-element,
+text or empty card falls through to the button; the real links (QR and URL on the front;
+LINE/WhatsApp/GitHub/LinkedIn and Save Contact on the back) switch `pointer-events` back on and take
+their own taps, so tapping one never also turns the card. Each face's full-face button is also the
+keyboard control and the focus target after a flip. The `contacts` and `front` pills are visual-only
+cues over it. Until 2026-12-02 the back face was a clickable `div` whose links stopped the click
+bubbling (`stopFlip`); it was rebuilt this way to clear S1082 / S6848 rather than accept them.
+The front's URL link is also `min-h-6`: `.tap-reach` widens the hit area with a pseudo-element,
 which axe's `target-size` rule does not count, so the link needs 24px of real box.
 
 ## 8. Accepted cost

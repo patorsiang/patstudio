@@ -8,7 +8,7 @@ import { postDateFormat } from "@/lib/dates";
 import { buildBlogPostingJsonLd, buildBreadcrumbJsonLd, toJsonLdScript } from "@/lib/json-ld";
 import { getPost, getPosts } from "@/lib/posts";
 import { buildPageMetadata } from "@/lib/seo";
-import { markThaiText } from "@/lib/thai-text";
+import { isThaiOnly, markThaiText } from "@/lib/thai-text";
 
 export const revalidate = 3600;
 
@@ -80,6 +80,10 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             should learn the original lives elsewhere before reading a
             summary of it, not after. */}
         <PostElsewhere post={post} className="mt-6" />
+
+        {isThaiOnly(post) ? (
+          <p className="mt-6 text-sm text-(--color-text-muted)">This post is written in Thai.</p>
+        ) : null}
 
         {/* Sanitised in packages/content/src/posts/render.ts. */}
         <div className="post-body mt-10" dangerouslySetInnerHTML={{ __html: post.body }} />

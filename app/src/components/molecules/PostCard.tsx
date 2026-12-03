@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Card } from "@/components/atoms/Card";
 import { Tag } from "@/components/atoms/Tag";
 import { PostElsewhere } from "@/components/molecules/PostElsewhere";
-import { markThaiText } from "@/lib/thai-text";
+import { isThaiOnly, markThaiText } from "@/lib/thai-text";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -20,6 +20,8 @@ export function PostCard({ post }: { readonly post: PostSummary }) {
         {/* Only surfaced when it is not a finished post - the reader should
             know they are reading a draft, and "published" is the default. */}
         {post.maturity === "published" ? null : <span>{post.maturity.replace("-", " ")}</span>}
+        {/* Before the click, so an English-only reader isn't surprised (#93). */}
+        {isThaiOnly(post) ? <span>In Thai</span> : null}
       </div>
 
       <h2 className="mt-3 text-xl font-semibold text-foreground">

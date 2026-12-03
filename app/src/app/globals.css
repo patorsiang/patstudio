@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "@patorsiang/ui/tokens.css";
 
+/* No-JS fallback for client-only controls, e.g. the phone nav menu (#89). */
+@custom-variant noscript (@media (scripting: none));
+
 /* Fonts are per-app: next/font defines these in layout.tsx. */
 @theme inline {
   --font-sans: var(--font-geist-sans);

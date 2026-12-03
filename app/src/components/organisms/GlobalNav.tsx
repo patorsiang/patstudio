@@ -123,7 +123,8 @@ export function GlobalNav() {
         type="button"
         aria-expanded={menuOpen}
         aria-controls={linksId}
-        className={classNames(controlClassName(menuOpen), "sm:hidden")}
+        // Without JavaScript the button does nothing, so it goes and the links show (#89).
+        className={classNames(controlClassName(menuOpen), "sm:hidden noscript:hidden")}
         onClick={() => setMenuOpen((open) => !open)}
       >
         Menu
@@ -133,7 +134,7 @@ export function GlobalNav() {
       <div
         id={linksId}
         className={classNames(
-          "flex-wrap items-center gap-x-4 gap-y-2 max-sm:basis-full sm:flex",
+          "flex-wrap items-center gap-x-4 gap-y-2 max-sm:basis-full sm:flex noscript:flex",
           menuOpen ? "flex" : "hidden",
         )}
       >

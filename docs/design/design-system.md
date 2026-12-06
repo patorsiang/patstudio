@@ -261,6 +261,7 @@ How it works:
 
 - Three sources, in order: `:root` / `[data-theme="light"]` for light, `[data-theme="dark"]` for an explicit choice, and a `prefers-color-scheme: dark` block for visitors who have expressed no choice. The dark values are duplicated between the last two, so a change to one must be made in both.
 - `GlobalNav` writes the choice to `localStorage` and sets `data-theme` on the document element. An inline bootstrap script in the root layout applies the stored theme before first paint, which is what prevents a light flash on load.
+- The toggle offers Light, Dark and System (#96, 2026-12-06). System is stored as no value at all: removing the key is what hands the theme back to `prefers-color-scheme`, so it persists across reloads without a third stored value.
 - Error boundaries can render outside the root layout, so they call `applyStoredTheme()` themselves rather than relying on that script.
 
 Rules:

@@ -7,7 +7,14 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { isCvLanguage, type CvLanguage } from "@patorsiang/cv-engine";
 import { buildCanonicalCvHref, cvRoleSlugToId } from "@/lib/cv-routes";
 import { classNames } from "@/lib/classnames";
-import { getStoredTheme, type Theme, themeStorageKey, themes } from "@/lib/theme";
+import { controlClassName } from "@/lib/control-class-name";
+import {
+  getStoredTheme,
+  type Theme,
+  type ThemeChoice,
+  themeChoices,
+  themeStorageKey,
+} from "@/lib/theme";
 
 /**
  * `matches` is per-link because CV is reached through several paths: /cv and
@@ -44,7 +51,8 @@ const languageOptions = [
 
 export function GlobalNav() {
   const pathname = usePathname();
-  const [activeTheme, setActiveTheme] = useState<Theme | null>(null);
+  // null until mounted: the server can't know the stored choice.
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice | null>(null);
   // Phone menu. Closed on the server and on first paint, so there is nothing to
   // mismatch at hydration. From the sm breakpoint up the links are always shown.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -54,13 +62,11 @@ export function GlobalNav() {
   useEffect(() => {
     const mediaQuery = globalThis.matchMedia("(prefers-color-scheme: dark)");
     const applyPreferredTheme = () => {
-      const nextTheme = getStoredTheme() ?? getSystemTheme();
-
-      setActiveTheme(nextTheme);
+      setThemeChoice(getStoredTheme() ?? "system");
     };
     const handleChange = () => {
       if (!getStoredTheme()) {
-        applyPreferredTheme();
+        document.documentElement.dataset.theme = getSystemTheme();
       }
     };
     const timeoutId = globalThis.setTimeout(applyPreferredTheme, 0);
@@ -73,14 +79,19 @@ export function GlobalNav() {
   }, []);
 
   useEffect(() => {
-    if (activeTheme) {
-      document.documentElement.dataset.theme = activeTheme;
+    if (themeChoice) {
+      document.documentElement.dataset.theme =
+        themeChoice === "system" ? getSystemTheme() : themeChoice;
     }
-  }, [activeTheme]);
+  }, [themeChoice]);
 
-  function selectTheme(nextTheme: Theme) {
-    globalThis.localStorage.setItem(themeStorageKey, nextTheme);
-    setActiveTheme(nextTheme);
+  function selectTheme(nextChoice: ThemeChoice) {
+    if (nextChoice === "system") {
+      globalThis.localStorage.removeItem(themeStorageKey);
+    } else {
+      globalThis.localStorage.setItem(themeStorageKey, nextChoice);
+    }
+    setThemeChoice(nextChoice);
   }
 
   const languageLinks = useMemo(() => buildLanguageLinks(pathname), [pathname]);
@@ -174,16 +185,16 @@ export function GlobalNav() {
         ) : null}
 
         <div className="flex items-center gap-1" role="group" aria-label="Theme">
-          {themes.map((themeOption) => (
+          {themeChoices.map((themeOption) => (
             <button
               key={themeOption}
               type="button"
-              aria-pressed={activeTheme === themeOption}
+              aria-pressed={themeChoice === themeOption}
               aria-label={`Use ${themeOption} theme`}
-              className={controlClassName(activeTheme === themeOption)}
+              className={controlClassName(themeChoice === themeOption)}
               onClick={() => selectTheme(themeOption)}
             >
-              {themeOption === "light" ? "Light" : "Dark"}
+              {themeLabels[themeOption]}
             </button>
           ))}
         </div>
@@ -191,6 +202,11 @@ export function GlobalNav() {
     </nav>
   );
 }
+
+const themeLabels = { light: "Light", dark: "Dark", system: "System" } as const satisfies Record<
+  ThemeChoice,
+  string
+>;
 
 function getSystemTheme(): Theme {
   if (globalThis.window === undefined) {
@@ -232,13 +248,4 @@ function buildLanguageLinks(pathname: string) {
       th: buildCanonicalCvHref(role, "th"),
     },
   };
-}
-
-function controlClassName(active: boolean) {
-  return classNames(
-    "inline-flex h-10 min-w-12 items-center justify-center rounded-full border px-3 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:translate-y-px",
-    active
-      ? "border-(--color-accent) bg-(--color-accent) text-(--color-on-accent)"
-      : "border-(--color-border-strong) bg-(--color-surface) text-foreground hover:border-(--color-accent)",
-  );
 }

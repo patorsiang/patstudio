@@ -10,10 +10,18 @@ import { test, expect } from "@playwright/test";
 
 const cvRoute = "/en/cv/fullstack-engineer";
 
-test("Print CV is named by its visible text", async ({ page }) => {
+// #95: the label says PDF, in the CV's own language, so nobody has to guess
+// that printing is how to get one.
+test("the print button says it saves a PDF and is named by its visible text", async ({ page }) => {
   await page.goto(cvRoute);
+  await expect(
+    page.getByRole("button", { name: "Print or save as PDF", exact: true }),
+  ).toBeVisible();
 
-  await expect(page.getByRole("button", { name: "Print CV", exact: true })).toBeVisible();
+  await page.goto("/th/cv/fullstack-engineer");
+  await expect(
+    page.getByRole("button", { name: "พิมพ์หรือบันทึกเป็น PDF", exact: true }),
+  ).toBeVisible();
 });
 
 test("each language link is named by its short label and its own name", async ({ page }) => {

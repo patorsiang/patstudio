@@ -37,12 +37,16 @@ const uiLabels = {
     back: "Back to portfolio",
     json: "Download JSON",
     markdown: "Download Markdown",
+    // Says PDF outright: visitors didn't guess that printing is how to get one (#95).
+    print: "Print or save as PDF",
     roleSelector: "CV variant",
   },
   th: {
     back: "กลับไปหน้า portfolio",
     json: "ดาวน์โหลด JSON",
     markdown: "ดาวน์โหลด Markdown",
+    // AI draft; owner to review.
+    print: "พิมพ์หรือบันทึกเป็น PDF",
     roleSelector: "รูปแบบ CV",
   },
 } as const satisfies Record<CvLanguage, Record<string, string>>;
@@ -92,7 +96,7 @@ export function CvToolbar({ role, lang }: CvToolbarProps) {
         <ButtonLink href={markdownHref} download={buildCvExportFilename(role, lang, "md")}>
           {uiLabels[lang].markdown}
         </ButtonLink>
-        <PrintButton />
+        <PrintButton label={uiLabels[lang].print} />
       </div>
     </div>
   );

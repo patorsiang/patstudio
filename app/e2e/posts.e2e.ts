@@ -50,6 +50,55 @@ test("post cards use plain labels for maturity and where else a post lives", asy
   await expect(page.getByText(/raw note|Originally on|Also on Medium/)).toHaveCount(0);
 });
 
+// #96: conference write-ups were mixed in with everything else. The filter
+// narrows the list, survives a reload through ?tag=, and "All" undoes it.
+test("the tag filter shows only events posts, keeps it in the URL, and All resets it", async ({
+  page,
+}) => {
+  await page.goto("/posts");
+  const filter = page.getByRole("group", { name: "Filter posts by tag" });
+  const cards = page.locator("article");
+  const total = await cards.count();
+
+  await filter.getByRole("button", { name: "events", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tag=events\b/);
+  await expect(filter.getByRole("button", { name: "events", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const shown = await cards.count();
+  expect(shown).toBeGreaterThan(0);
+  expect(shown).toBeLessThan(total);
+  for (const card of await cards.all()) {
+    await expect(card.getByText("events", { exact: true })).toBeVisible();
+  }
+
+  await page.reload();
+  await expect(filter.getByRole("button", { name: "events", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(cards).toHaveCount(shown);
+
+  await filter.getByRole("button", { name: "All", exact: true }).click();
+  await expect(cards).toHaveCount(total);
+  await expect(page).not.toHaveURL(/tag=/);
+});
+
+test("without JavaScript the tag filter is hidden and every post shows", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/posts?tag=events");
+
+  await expect(page.getByRole("group", { name: "Filter posts by tag" })).toBeHidden();
+  await expect(page.locator("article").filter({ hasNotText: /^$/ })).not.toHaveCount(0);
+  const withoutEvents = page
+    .locator("article")
+    .filter({ hasNot: page.getByText("events", { exact: true }) });
+  await expect(withoutEvents).not.toHaveCount(0);
+  await context.close();
+});
+
 test("a post renders its body", async ({ page }) => {
   await page.goto("/posts/bkkjs-summer-2026");
 

@@ -51,7 +51,7 @@ const STORAGE_KEY = "portfolio-theme";
 /** GlobalNav renders on every route through PageShell; /card deliberately has none. */
 const ROUTE = "/about";
 
-function themeButton(page: import("@playwright/test").Page, theme: "light" | "dark") {
+function themeButton(page: import("@playwright/test").Page, theme: "light" | "dark" | "system") {
   return page.getByRole("button", { name: `Use ${theme} theme` });
 }
 
@@ -281,4 +281,28 @@ test.describe("the control is operable from the keyboard", () => {
         .toBe("dark");
     });
   }
+});
+
+// #96: after picking Light or Dark there was no way back to following the OS
+// short of clearing site data. System clears the stored choice, so the page
+// follows the OS again, and it stays that way after a reload.
+test("System hands the theme back to the OS and stays chosen after a reload", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(ROUTE);
+  await expect(themeButton(page, "system")).toHaveAttribute("aria-pressed", "true");
+
+  await themeButton(page, "dark").click();
+  await expect.poll(() => appliedTheme(page)).toBe("dark");
+
+  await themeButton(page, "system").click();
+  await expect.poll(() => appliedTheme(page)).toBe("light");
+  expect(await storedTheme(page), "System should clear the stored choice").toBeNull();
+  await expect(themeButton(page, "system")).toHaveAttribute("aria-pressed", "true");
+  await expect(themeButton(page, "dark")).toHaveAttribute("aria-pressed", "false");
+
+  await page.reload();
+  await expect(themeButton(page, "system")).toHaveAttribute("aria-pressed", "true");
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(() => appliedTheme(page)).toBe("dark");
 });

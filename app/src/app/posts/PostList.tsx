@@ -58,11 +58,10 @@ export function PostList({ posts }: { readonly posts: readonly PostSummary[] }) 
   return (
     <>
       {tags.length > 0 ? (
-        <div
-          role="group"
-          aria-label="Filter posts by tag"
-          className="mt-8 flex flex-wrap items-center gap-2 noscript:hidden"
-        >
+        // A native fieldset, not role="group" (Sonar S6819); the reset undoes
+        // its default border, padding and min-inline-size.
+        <fieldset className="m-0 mt-8 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0 noscript:hidden">
+          <legend className="sr-only">Filter posts by tag</legend>
           {[null, ...tags].map((option) => (
             <button
               key={option ?? "all"}
@@ -74,7 +73,7 @@ export function PostList({ posts }: { readonly posts: readonly PostSummary[] }) 
               {option ?? "All"}
             </button>
           ))}
-        </div>
+        </fieldset>
       ) : null}
 
       {/* Announced on change, so a screen-reader user hears the filter worked. */}

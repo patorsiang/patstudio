@@ -17,6 +17,25 @@ test("the index lists every post, newest first", async ({ page }) => {
   expect(dates, "posts are not in newest-first order").toEqual(sorted);
 });
 
+// #93: a post whose body is Thai says so before and after the click. Uses
+// posts tagged lang: [th] and [en, th] in both the live repo and POST_FALLBACK.
+test("a Thai-only post is badged on its card and noted on its page; others are not", async ({
+  page,
+}) => {
+  await page.goto("/posts");
+  const card = (slug: string) =>
+    page.locator("article").filter({ has: page.locator(`a[href="/posts/${slug}"]`) });
+
+  await expect(card("sec-girl-6-2025").getByText("In Thai", { exact: true })).toBeVisible();
+  await expect(card("bkkjs-summer-2026").getByText("In Thai", { exact: true })).toHaveCount(0);
+
+  await page.goto("/posts/sec-girl-6-2025");
+  await expect(page.getByText("This post is written in Thai.")).toBeVisible();
+
+  await page.goto("/posts/bkkjs-summer-2026");
+  await expect(page.getByText("This post is written in Thai.")).toHaveCount(0);
+});
+
 test("a post renders its body", async ({ page }) => {
   await page.goto("/posts/bkkjs-summer-2026");
 

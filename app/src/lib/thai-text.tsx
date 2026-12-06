@@ -22,3 +22,12 @@ export function markThaiText(text: string): ReactNode {
     ),
   );
 }
+
+/**
+ * A post an English-only reader can't follow: its front-matter `lang` lists
+ * every language the whole body reads in, and English isn't one (#93). Such
+ * posts get an "In Thai" badge on their card and an English note on the page.
+ */
+export function isThaiOnly(post: { readonly lang: readonly string[] }): boolean {
+  return !post.lang.includes("en");
+}

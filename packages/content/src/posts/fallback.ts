@@ -24,7 +24,7 @@ export const POST_FALLBACK: readonly PostSummary[] = [
       "Reviewing TH-AI Passport, Anthropic's free courses and the 4Ds; prompt frameworks vs. delegation; a first-hand test of Thai text rendering.",
     tags: ["ai", "prompt-engineering", "ai-literacy", "events"],
     maturity: "published",
-    lang: ["en", "th"],
+    lang: ["th"],
     elsewhere: [
       "https://medium.com/@napatcholthaipanich_6231/th-ai-passport-gave-me-four-prompt-frameworks-a-20-minute-talk-gave-me-the-better-question-0d2714578e21",
     ],

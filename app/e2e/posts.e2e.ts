@@ -36,6 +36,20 @@ test("a Thai-only post is badged on its card and noted on its page; others are n
   await expect(page.getByText("This post is written in Thai.")).toHaveCount(0);
 });
 
+// #94: labels a first-time visitor can read without a legend. sec-girl-6-2025
+// is a raw-note with a Medium canonical; four-months-without-ai-2026 started
+// here and was cross-posted.
+test("post cards use plain labels for maturity and where else a post lives", async ({ page }) => {
+  await page.goto("/posts");
+  const card = (slug: string) =>
+    page.locator("article").filter({ has: page.locator(`a[href="/posts/${slug}"]`) });
+
+  await expect(card("sec-girl-6-2025").getByText("quick notes", { exact: true })).toBeVisible();
+  await expect(card("sec-girl-6-2025")).toContainText("First published on Medium");
+  await expect(card("four-months-without-ai-2026")).toContainText("Also posted on Medium");
+  await expect(page.getByText(/raw note|Originally on|Also on Medium/)).toHaveCount(0);
+});
+
 test("a post renders its body", async ({ page }) => {
   await page.goto("/posts/bkkjs-summer-2026");
 

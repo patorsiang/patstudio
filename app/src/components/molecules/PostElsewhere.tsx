@@ -4,9 +4,12 @@ import { TextLink } from "@/components/atoms/TextLink";
 import { classNames } from "@/lib/classnames";
 import { postExternalLinks } from "@/lib/post-links";
 
+// Worded so the difference reads without explanation: "original" means the
+// post started there (canonical), "also" that it started here and was
+// cross-posted (#94).
 const PREFIX = {
-  original: "Originally on",
-  also: "Also on",
+  original: "First published on",
+  also: "Also posted on",
 } as const;
 
 /**

@@ -1,4 +1,4 @@
-import type { PostSummary } from "@patorsiang/content";
+import type { PostMaturity, PostSummary } from "@patorsiang/content";
 import Link from "next/link";
 
 import { Card } from "@/components/atoms/Card";
@@ -12,6 +12,15 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
+// "published" is the default and shows nothing. "raw-note" read as jargon to
+// an outside tester, so it gets a plain name (#94).
+const maturityLabel: Record<PostMaturity, string | null> = {
+  "raw-note": "quick notes",
+  draft: "draft",
+  published: null,
+  evergreen: "evergreen",
+};
+
 export function PostCard({ post }: { readonly post: PostSummary }) {
   return (
     <Card className="p-6">
@@ -19,7 +28,7 @@ export function PostCard({ post }: { readonly post: PostSummary }) {
         <time dateTime={post.date}>{dateFormat.format(new Date(post.date))}</time>
         {/* Only surfaced when it is not a finished post - the reader should
             know they are reading a draft, and "published" is the default. */}
-        {post.maturity === "published" ? null : <span>{post.maturity.replace("-", " ")}</span>}
+        {maturityLabel[post.maturity] ? <span>{maturityLabel[post.maturity]}</span> : null}
         {/* Before the click, so an English-only reader isn't surprised (#93). */}
         {isThaiOnly(post) ? <span>In Thai</span> : null}
       </div>

@@ -86,3 +86,6 @@ ds-bundle/
 .design-sync/*.log
 .design-sync/resync-verdict.json
 .design-sync/upload-manifest.json
+
+# 1Password references only (op:// paths), no secret values
+!.env.op

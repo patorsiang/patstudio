@@ -115,20 +115,18 @@ body {
 }
 
 /*
- * One-shot page-entrance fade for app/template.tsx, via @starting-style -
- * same mechanism as .hero-mark-draw below. Values match RevealOnView
- * (opacity + 8px, 200ms). Applies to CV pages too; this isn't the
- * scroll-triggered reveal motion-guidelines.md excludes them from.
+ * One-shot page-entrance rise for app/template.tsx, via @starting-style -
+ * same mechanism as .hero-mark-draw below. 8px over 200ms, like RevealOnView,
+ * but with no opacity: starting the page at opacity 0 kept every heading out
+ * of LCP, so a nav button was scored instead and LCP came 0.2-0.6s late
+ * (#125). Applies to CV pages too; this isn't the scroll-triggered reveal
+ * motion-guidelines.md excludes them from.
  */
 .page-transition {
-  opacity: 1;
   transform: translateY(0);
-  transition:
-    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 
   @starting-style {
-    opacity: 0;
     transform: translateY(8px);
   }
 }

@@ -22,7 +22,12 @@ import { POST_IMAGE_SIZES } from "@/lib/post-image-sizes";
  */
 export async function getPosts(): Promise<PostSummary[]> {
   try {
-    const posts = await fetchPosts(POST_IMAGE_SIZES);
+    // Drop the body for real, not just in the type: /posts passes this list to
+    // a client component, which serializes every field into the page (#123).
+    const posts: PostSummary[] = (await fetchPosts(POST_IMAGE_SIZES)).map(
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- discarding body is the point
+      ({ body, ...summary }) => summary,
+    );
     // Set only by the visual-snapshot run (playwright.config.ts): publishing a
     // post must not change the /posts screenshot.
     if (process.env.POSTS_PIN_TO_FALLBACK !== "1") return posts;

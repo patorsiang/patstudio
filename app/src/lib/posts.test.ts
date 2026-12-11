@@ -17,6 +17,30 @@ describe("getPosts", () => {
 
     expect(posts).toEqual([...POST_FALLBACK]);
   });
+
+  // /posts hands this list to a client component, so any field left on it is
+  // serialized into the page. A rendered body there tripled the HTML (#123).
+  test("returns summaries without the post body", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "api.github.com") {
+        return Response.json([{ name: "a.md", type: "file", path: "posts/a.md" }]);
+      }
+      return new Response(`---
+title: A post
+date: 2026-06-14
+summary: A summary
+maturity: published
+lang: [en]
+---
+A long body.`);
+    });
+
+    const [post] = await getPosts();
+
+    expect(post).toMatchObject({ slug: "a", title: "A post" });
+    expect(post).not.toHaveProperty("body");
+  });
 });
 
 describe("getPost", () => {

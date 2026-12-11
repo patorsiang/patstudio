@@ -66,6 +66,7 @@ Rules:
 - Do not exceed 250ms for normal UI transitions.
 - Loading animations may loop, but they must be visually quiet.
 - Never delay content appearance just to play an animation.
+- Page entrance moves, it does not fade: the route-change entrance (`.page-transition`) is an 8px, 200ms rise with no opacity change. Content that starts at opacity 0 isn't counted as painted, so a fade-in pushed LCP 0.2-0.6s later on every page and let a nav button stand in as the LCP element (#125, 2026-12-11).
 - Exception: a one-shot brand-mark stroke-draw (e.g. the homepage hero mark) may run up to 500ms, since a self-drawing stroke at 250ms reads as a glitch rather than a draw. Scoped narrowly to that one moment - every other transition on this page keeps the 250ms cap above.
 - Exception: the `/card` namecard flip may run up to 560ms, and its one-shot entrance peek up to 1100ms. Both are scoped to that single route and are covered in detail under "Namecard (`/card`)" below.
 
